@@ -3,263 +3,561 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Práctica 3 | Firma y Verificación ECDSA</title>
+  <title>Práctica 3 · Firma Digital ECDSA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-container">
-    <header class="header">
-      <div>
-        <span class="badge">Práctica 03 &bull; Criptografía de Curva Elíptica</span>
-        <h1>Firma y Verificación de Documentos con ECDSA</h1>
-        <p class="subtitle">
-          Estándar FIPS 186-5 / ANSI X9.62 sobre curva <code>NIST P-256 (secp256r1)</code> con <code>SHA-256</code>
-        </p>
+  <div class="shell">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-toggle" id="btn-menu-toggle" aria-label="Abrir menú de navegación">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+        <a href="#firmar" class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19c2-9 6-14 11-14 3 0 5 2.5 5 5.5S17.5 16 14 16c-3 0-5-2.2-5-5"/>
+            <circle cx="15" cy="5" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>ECDSA Lab</span>
+        </a>
+        <span class="topbar-divider-dot" aria-hidden="true">/</span>
+        <span class="topbar-context">Práctica 3 · ESCOM IPN</span>
       </div>
 
-      <div class="top-bar">
-        <a href="../index.html" class="pill-btn">&larr; Portal de Prácticas</a>
-        <a href="https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/" target="_blank" rel="noopener noreferrer" class="pill-btn">
-          🌐 Mi Página Web (Portafolio)
-        </a>
-        <a href="https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub" target="_blank" rel="noopener noreferrer" class="pill-btn active">
-          🔑 URL Pública: jaime_gabriel_public_key.pub
+      <div class="topbar-right">
+        <span class="topbar-curve num" id="topbar-curve-label">NIST P-256 · SHA-256</span>
+        <a
+          href="https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="topbar-switcher"
+          title="Abrir llave pública publicada en GitHub Pages"
+        >
+          <span>Jaime Gabriel · Llave Web (.pub)</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7M9 7h8v8"/>
+          </svg>
         </a>
       </div>
     </header>
 
-    <main class="main-grid">
-      <!-- PANEL 1: GESTIÓN Y DESCARGA DE LLAVES DESDE PÁGINA WEB -->
-      <section class="card full-width">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">1. Obtención y Gestión de Llaves ECDSA desde Página Web</h2>
-            <p class="card-desc">
-              Descarga o importa la llave pública directamente desde tu página web personal o la de tus compañeros
-            </p>
-          </div>
-          <div class="btn-row">
-            <select id="curve-select" style="width:auto;" title="Seleccionar curva elíptica">
-              <option value="P-256" selected>Curva: NIST P-256 (secp256r1 + SHA-256)</option>
-              <option value="P-384">Curva: NIST P-384 (secp384r1 + SHA-384)</option>
-              <option value="P-521">Curva: NIST P-521 (secp521r1 + SHA-512)</option>
-            </select>
-            <button type="button" id="btn-restore-gabriel" class="btn cyan-btn btn-sm">
-              Usar Llave de Jaime Gabriel
-            </button>
-            <button type="button" id="btn-generate-keys" class="btn ghost-btn btn-sm">
-              Generar Nuevo Par ECDSA
-            </button>
-          </div>
-        </div>
+    <div class="workspace">
+      <!-- Sidebar navigation -->
+      <aside class="sidebar" id="app-sidebar" aria-label="Secciones de la práctica">
+        <p class="nav-group-label">Operaciones</p>
 
-        <!-- Barra para descargar desde URL Web -->
-        <div class="url-bar">
-          <input
-            type="text"
-            id="web-key-url"
-            class="url-input"
-            value="https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub"
-            placeholder="URL de la llave pública en página web (https://.../public_key.pub)"
-          >
-          <button type="button" id="btn-fetch-web-key" class="btn primary-btn">
-            📥 Cargar Llave desde Página Web
-          </button>
+        <button type="button" class="nav-item" data-view="firmar" aria-current="page">
+          <span class="nav-item-main">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <span>Firmar y compartir</span>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="verificar">
+          <span class="nav-item-main">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span>Verificar firma</span>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="llaves">
+          <span class="nav-item-main">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="7.5" cy="15.5" r="4.5"/>
+              <path d="m10.7 12.3 9.3-9.3M17 6l3 3"/>
+            </svg>
+            <span>Llaves y Web</span>
+          </span>
+        </button>
+
+        <div class="sidebar-footer">
+          <p class="nav-group-label">Enlaces</p>
           <a
-            href="./keys/jaime_gabriel_public_key.pub"
-            download="jaime_gabriel_public_key.pub"
-            class="btn cyan-btn"
-            id="btn-download-pub-file"
+            href="https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="nav-item"
           >
-            ⬇ Descargar .PUB (ECDSA)
+            <span class="nav-item-main">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/>
+              </svg>
+              <span>Portafolio Web</span>
+            </span>
           </a>
-          <a
-            href="./keys/jaime_gabriel_public_key.pem"
-            download="jaime_gabriel_public_key.pem"
-            class="btn ghost-btn"
-            id="btn-download-pem-file"
-          >
-            ⬇ Descargar .PEM
+
+          <a href="../index.html" class="nav-item">
+            <span class="nav-item-main">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+              </svg>
+              <span>Portal de prácticas</span>
+            </span>
           </a>
         </div>
+      </aside>
 
-        <div id="web-fetch-status" class="status-banner neutral">
-          Listo: Llave ECDSA P-256 de Jaime Gabriel Hernández García vinculada con https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub
-        </div>
-
-        <div class="key-grid">
-          <!-- Llave Privada (Firmante) -->
-          <div class="key-box">
-            <div class="key-box-header">
-              <span class="key-label">🔐 Llave Privada para Firmar <span class="tag tag-amber">d &isin; [1, n-1]</span></span>
-              <div class="btn-row">
-                <label class="btn ghost-btn btn-sm" style="cursor:pointer;">
-                  Importar .PEM
-                  <input type="file" id="input-priv-file" accept=".pem,.key,.txt,.json" style="display:none;">
-                </label>
-                <button type="button" id="btn-dl-priv" class="btn ghost-btn btn-sm">Guardar Privada (.pem)</button>
-              </div>
+      <!-- Main work canvas -->
+      <main class="canvas">
+        <!-- ==================== VISTA 1: FIRMAR Y COMPARTIR ==================== -->
+        <section class="view-container" id="view-firmar">
+          <div class="title-row">
+            <div>
+              <h1>Firmar documento</h1>
+              <p class="title-sub">
+                Firma cualquier texto o archivo con ECDSA y descarga tanto el documento exacto como su archivo <code>.sig</code> para compartirlos por WhatsApp.
+              </p>
             </div>
-            <textarea id="priv-key-pem" rows="4" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
-            <div id="priv-key-coords" class="mono-box">Cargando escalar privado d...</div>
-          </div>
-
-          <!-- Llave Pública (Verificador) -->
-          <div class="key-box">
-            <div class="key-box-header">
-              <span class="key-label">🌐 Llave Pública para Verificar <span class="tag tag-cyan">Q = d &middot; G</span></span>
-              <div class="btn-row">
-                <label class="btn cyan-btn btn-sm" style="cursor:pointer;">
-                  Subir .PUB / .PEM descargado
-                  <input type="file" id="input-pub-file" accept=".pub,.pem,.txt,.json" style="display:none;">
-                </label>
-                <button type="button" id="btn-copy-pub" class="btn ghost-btn btn-sm">Copiar Pública</button>
-              </div>
-            </div>
-            <textarea id="pub-key-pem" rows="4" spellcheck="false" placeholder="-----BEGIN PUBLIC KEY----- o ecdsa-sha2-nistp256 ..."></textarea>
-            <div id="pub-key-coords" class="mono-box">Cargando punto público Q = (Qx, Qy)...</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PANEL 2: FIRMAR DOCUMENTO (EMISOR) -->
-      <section class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">2. Firmar Documento (Generación ECDSA)</h2>
-            <p class="card-desc">Selecciona cualquier archivo (PDF, DOCX, TXT, Imagen) o escribe un documento</p>
-          </div>
-          <span class="tag tag-emerald">Emisor</span>
-        </div>
-
-        <label class="dropzone" id="sign-dropzone">
-          <span class="dropzone-title">📄 Arrastra un documento aquí o haz clic para seleccionar archivo</span>
-          <span class="dropzone-sub">Soporta cualquier formato binario o texto (se procesan los bytes exactos con SHA-256)</span>
-          <span id="sign-file-pill" class="file-pill">Modo texto activo (o sube un archivo)</span>
-          <input type="file" id="sign-file-input" style="display:none;">
-        </label>
-
-        <div>
-          <div class="key-box-header" style="margin-bottom:0.35rem;">
-            <span class="key-label">Contenido del Documento (o vista previa de texto):</span>
-            <button type="button" id="btn-clear-sign-file" class="btn ghost-btn btn-sm">Usar Texto Manual</button>
-          </div>
-          <textarea id="sign-doc-text" rows="4">Práctica 3: Firma Digital ECDSA (Curvas Elípticas).
-Autor: Jaime Gabriel Hernández García - ESCOM IPN.
-Fecha de revisión: 17 de Noviembre.
-Llave pública publicada en: https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub</textarea>
-        </div>
-
-        <div id="sign-hash-box" class="mono-box">
-          <strong>Resumen SHA-256 e = H(M):</strong> <span id="sign-hash-val">--</span>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" id="btn-sign-doc" class="btn primary-btn" style="flex:1;">
-            ✍️ Firmar Documento con ECDSA
-          </button>
-          <button type="button" id="btn-send-to-verify" class="btn cyan-btn" title="Copiar documento y firma al panel de verificación">
-            Enviar a Verificación &rarr;
-          </button>
-        </div>
-
-        <div class="rs-grid">
-          <div class="mono-box">
-            <strong>Componente r (x₁ mod n):</strong><br>
-            <span id="sig-r-val">--</span>
-          </div>
-          <div class="mono-box">
-            <strong>Componente s (k⁻¹(e + d·r) mod n):</strong><br>
-            <span id="sig-s-val">--</span>
-          </div>
-        </div>
-
-        <div>
-          <div class="key-box-header" style="margin-bottom:0.35rem;">
-            <span class="key-label">Firma Digital Generada (Hexadecimal / Base64):</span>
-            <div class="btn-row">
-              <button type="button" id="btn-dl-sig" class="btn emerald-btn btn-sm">⬇ Descargar Firma (.sig)</button>
-              <button type="button" id="btn-dl-bundle" class="btn ghost-btn btn-sm">⬇ Paquete (.json)</button>
-            </div>
-          </div>
-          <textarea id="sign-output-hex" rows="3" readonly placeholder="Aquí aparecerá la firma ECDSA (r || s)..."></textarea>
-        </div>
-
-        <div id="sign-math-log" class="math-steps">
-          <div class="step-line">Esperando firma de documento...</div>
-        </div>
-      </section>
-
-      <!-- PANEL 3: VERIFICAR DOCUMENTO (RECEPTOR / PROFESORA) -->
-      <section class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">3. Verificar Documento y Firma ECDSA</h2>
-            <p class="card-desc">Comprueba la autenticidad e integridad usando la llave pública descargada de la Web</p>
-          </div>
-          <span class="tag tag-cyan">Verificador</span>
-        </div>
-
-        <label class="dropzone" id="verify-dropzone">
-          <span class="dropzone-title">📄 Cargar Documento a Verificar (PDF, TXT, DOCX, etc.)</span>
-          <span class="dropzone-sub">Debe coincidir bit a bit con el documento original firmado</span>
-          <span id="verify-file-pill" class="file-pill">Modo texto sincronizado</span>
-          <input type="file" id="verify-file-input" style="display:none;">
-        </label>
-
-        <div>
-          <div class="key-box-header" style="margin-bottom:0.35rem;">
-            <span class="key-label">Documento a Verificar:</span>
-            <div class="btn-row">
-              <button type="button" id="btn-tamper-doc" class="btn danger-btn btn-sm" title="Altera 1 carácter/byte para demostrar fallo de integridad">
-                ⚡ Simular Alteración (1 byte)
+            <div class="title-actions">
+              <button type="button" id="btn-sign-doc" class="btn primary">
+                Firmar documento
               </button>
             </div>
           </div>
-          <textarea id="verify-doc-text" rows="4"></textarea>
-        </div>
 
-        <div>
-          <div class="key-box-header" style="margin-bottom:0.35rem;">
-            <span class="key-label">Firma ECDSA a Verificar (r || s en Hex, Base64 o archivo .sig):</span>
-            <div class="btn-row">
-              <label class="btn cyan-btn btn-sm" style="cursor:pointer;">
-                📂 Subir archivo .sig / .json
-                <input type="file" id="verify-sig-file" accept=".sig,.json,.txt" style="display:none;">
+          <div class="grid-12">
+            <!-- Columna izquierda: Documento de entrada -->
+            <article class="panel col-7">
+              <div class="panel-head">
+                <div>
+                  <h2>Documento origen</h2>
+                  <p class="panel-desc">Escribe un mensaje o carga un archivo binario (PDF, TXT, DOCX, imagen)</p>
+                </div>
+                <button type="button" id="btn-clear-sign-file" class="btn subtle">
+                  Modo texto
+                </button>
+              </div>
+
+              <label class="dropzone" id="sign-dropzone">
+                <div class="dropzone-text">
+                  <span class="dropzone-title">Seleccionar o arrastrar archivo para firmar</span>
+                  <span class="dropzone-sub">Se procesan los bytes exactos mediante resumen criptográfico</span>
+                </div>
+                <span id="sign-file-pill" class="pill">Texto manual</span>
+                <input type="file" id="sign-file-input" class="hidden">
               </label>
+
+              <div class="field">
+                <label for="sign-filename-input">Nombre del archivo al descargar</label>
+                <input
+                  type="text"
+                  id="sign-filename-input"
+                  class="input"
+                  value="documento_firmado.txt"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="sign-doc-text">Contenido del documento</label>
+                  <span class="panel-desc num" id="sign-bytes-val">0 bytes</span>
+                </div>
+                <textarea id="sign-doc-text" class="input-area" rows="7">Práctica 3: Firma Digital ECDSA (Curvas Elípticas).
+Autor: Jaime Gabriel Hernández García - ESCOM IPN.
+Llave pública publicada en:
+https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub</textarea>
+              </div>
+
+              <div class="digest-line">
+                <span>Resumen H(M)</span>
+                <code id="sign-hash-val" class="num">-</code>
+              </div>
+            </article>
+
+            <!-- Columna derecha: Archivos listos para enviar por WhatsApp -->
+            <article class="panel col-5">
+              <div class="panel-head">
+                <div>
+                  <h2>Archivos para enviar</h2>
+                  <p class="panel-desc">Descarga ambos archivos y envíalos sin alterar sus bytes</p>
+                </div>
+                <span id="sign-status-pill" class="pill pos">
+                  <span class="pill-dot"></span>
+                  <span>Firmado · P-256</span>
+                </span>
+              </div>
+
+              <div class="share-files">
+                <div class="share-file-row">
+                  <div class="share-file-meta">
+                    <span class="share-file-name" id="dl-doc-name-label">documento_firmado.txt</span>
+                    <span class="share-file-sub num" id="dl-doc-size-label">Documento firmado exacto</span>
+                  </div>
+                  <button type="button" id="btn-dl-doc" class="btn subtle">
+                    Descargar
+                  </button>
+                </div>
+
+                <div class="share-file-row">
+                  <div class="share-file-meta">
+                    <span class="share-file-name" id="dl-sig-name-label">documento_firmado.txt.sig</span>
+                    <span class="share-file-sub num" id="dl-sig-size-label">Firma ECDSA (r || s)</span>
+                  </div>
+                  <button type="button" id="btn-dl-sig" class="btn subtle">
+                    Descargar
+                  </button>
+                </div>
+              </div>
+
+              <button type="button" id="btn-dl-both" class="btn primary btn-full">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                </svg>
+                <span>Descargar ambos (Documento + .sig)</span>
+              </button>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="sign-output-hex">Firma generada (Hexadecimal)</label>
+                  <button type="button" id="btn-copy-sig" class="btn subtle">Copiar Hex</button>
+                </div>
+                <textarea id="sign-output-hex" class="input-area code-area" rows="3" readonly placeholder="La firma ECDSA aparecerá aquí..."></textarea>
+              </div>
+
+              <div class="btn-row">
+                <button type="button" id="btn-send-to-verify" class="btn" style="flex:1;">
+                  Probar en Verificador
+                </button>
+                <button type="button" id="btn-dl-bundle" class="btn subtle" title="Descargar metadatos completos en JSON">
+                  Paquete .json
+                </button>
+              </div>
+            </article>
+
+            <!-- Desglose matemático colapsable para mantener limpieza visual -->
+            <details class="panel details-panel col-12">
+              <summary>
+                <span>Desglose matemático de la firma ECDSA (componentes r, s y FIPS 186-5)</span>
+                <svg class="details-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </summary>
+              <div class="details-body">
+                <div class="rs-grid">
+                  <div class="code-well">
+                    <span class="code-well-label">Componente r = x₁ mod n</span>
+                    <code id="sig-r-val" class="num">-</code>
+                  </div>
+                  <div class="code-well">
+                    <span class="code-well-label">Componente s = k⁻¹(e + d·r) mod n</span>
+                    <code id="sig-s-val" class="num">-</code>
+                  </div>
+                </div>
+                <div id="sign-math-log" class="math-steps">
+                  <div class="step-line">Esperando firma de documento.</div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- ==================== VISTA 2: VERIFICAR FIRMA ==================== -->
+        <section class="view-container hidden" id="view-verificar">
+          <div class="title-row">
+            <div>
+              <h1>Verificar firma</h1>
+              <p class="title-sub">
+                Sube el documento y el archivo <code>.sig</code> recibidos, y valida la firma descargando la llave pública desde la página Web del autor.
+              </p>
+            </div>
+            <div class="title-actions">
+              <button type="button" id="btn-verify-from-web" class="btn">
+                Descargar llave Web y verificar
+              </button>
+              <button type="button" id="btn-verify-doc" class="btn primary">
+                Verificar firma
+              </button>
             </div>
           </div>
-          <textarea id="verify-sig-input" rows="3" spellcheck="false" placeholder="Pega la firma en Hex / Base64 o sube el archivo .sig..."></textarea>
-        </div>
 
-        <div class="btn-row">
-          <button type="button" id="btn-verify-doc" class="btn emerald-btn" style="flex:1;">
-            🔍 Verificar Firma con Llave Pública Activa
-          </button>
-          <button type="button" id="btn-verify-from-web" class="btn primary-btn" title="Descarga la llave desde la URL Web configurada arriba y verifica">
-            🌐 Descargar Llave de Web y Verificar
-          </button>
-        </div>
+          <!-- Barra compacta de origen de llave pública -->
+          <div class="panel panel-compact">
+            <div class="field">
+              <div class="field-head">
+                <span class="field-label">Llave pública del autor (URL Web o archivo .pub / .pem)</span>
+                <span class="pill" id="verify-key-active-label">Activa: Jaime Gabriel · P-256</span>
+              </div>
+              <div class="inline-bar">
+                <input
+                  type="text"
+                  id="verify-web-key-url"
+                  class="input"
+                  value="https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub"
+                  placeholder="https://.../public_key.pub"
+                  spellcheck="false"
+                >
+                <button type="button" id="btn-verify-fetch-key" class="btn">
+                  Cargar URL
+                </button>
+                <label class="btn" style="cursor:pointer;">
+                  <span>Subir .pub / .pem</span>
+                  <input type="file" id="verify-pub-file-input" accept=".pub,.pem,.txt,.json" class="hidden">
+                </label>
+              </div>
+            </div>
+          </div>
 
-        <div id="verify-status-banner" class="status-banner neutral">
-          Presiona "Verificar Firma" para ejecutar la validación matemática ECDSA.
-        </div>
+          <!-- Entradas: Documento y Firma lado a lado -->
+          <div class="grid-12">
+            <article class="panel col-6">
+              <div class="panel-head">
+                <div>
+                  <h2>Documento recibido</h2>
+                  <p class="panel-desc">Archivo original enviado por el emisor</p>
+                </div>
+                <button type="button" id="btn-tamper-doc" class="btn subtle danger-outline" title="Modifica 1 byte para comprobar que ECDSA detecta alteraciones">
+                  Alterar 1 byte
+                </button>
+              </div>
 
-        <div id="verify-math-log" class="math-steps">
-          <div class="step-line">Desglose de verificación ECDSA (w = s⁻¹ mod n, u₁ = e·w mod n, u₂ = r·w mod n)...</div>
-        </div>
-      </section>
-    </main>
+              <label class="dropzone" id="verify-dropzone">
+                <div class="dropzone-text">
+                  <span class="dropzone-title">Cargar documento recibido (o soltar documento + .sig)</span>
+                  <span class="dropzone-sub">PDF, TXT, DOCX, imagen o cualquier archivo</span>
+                </div>
+                <span id="verify-file-pill" class="pill">Texto sincronizado</span>
+                <input type="file" id="verify-file-input" multiple class="hidden">
+              </label>
 
-    <footer class="footer">
-      Práctica 3: Firma Digital ECDSA &bull; Jaime Gabriel Hernández García &bull; ESCOM - IPN
-    </footer>
+              <div class="field">
+                <label for="verify-doc-text">Contenido a verificar</label>
+                <textarea id="verify-doc-text" class="input-area" rows="5"></textarea>
+              </div>
+            </article>
+
+            <article class="panel col-6">
+              <div class="panel-head">
+                <div>
+                  <h2>Firma digital (.sig)</h2>
+                  <p class="panel-desc">Archivo .sig recibido o cadena Hex / Base64</p>
+                </div>
+                <label class="btn subtle" style="cursor:pointer;">
+                  <span>Subir .sig / .json</span>
+                  <input type="file" id="verify-sig-file" accept=".sig,.json,.txt" class="hidden">
+                </label>
+              </div>
+
+              <div class="dropzone" id="verify-sig-dropzone">
+                <div class="dropzone-text">
+                  <span class="dropzone-title">Arrastra aquí el archivo .sig recibido</span>
+                  <span class="dropzone-sub">También acepta formato ASN.1 DER o paquete .json</span>
+                </div>
+                <span id="verify-sig-pill" class="pill">Firma cargada</span>
+              </div>
+
+              <div class="field">
+                <label for="verify-sig-input">Valor de la firma (r || s)</label>
+                <textarea id="verify-sig-input" class="input-area code-area" rows="5" spellcheck="false" placeholder="Pega la firma en Hex / Base64 o sube el archivo .sig..."></textarea>
+              </div>
+            </article>
+
+            <!-- Dictamen de verificación -->
+            <article class="panel col-12">
+              <div id="verify-verdict-box" class="verdict-box">
+                <div>
+                  <h2 class="verdict-title" id="verify-verdict-title">Listo para verificar</h2>
+                  <p class="verdict-sub" id="verify-verdict-sub">
+                    Presiona "Verificar firma" para validar matemáticamente el documento con la llave pública activa.
+                  </p>
+                </div>
+                <span id="verify-verdict-pill" class="pill">Pendiente</span>
+              </div>
+
+              <div class="strip">
+                <div class="strip-cell">
+                  <div class="strip-label">Autenticidad (Q = d·G)</div>
+                  <div class="strip-val num" id="strip-auth-val">-</div>
+                </div>
+                <div class="strip-cell">
+                  <div class="strip-label">Integridad del documento</div>
+                  <div class="strip-val num" id="strip-hash-val">-</div>
+                </div>
+                <div class="strip-cell">
+                  <div class="strip-label">Condición v = x₁ mod n ≡ r</div>
+                  <div class="strip-val num" id="strip-eq-val">-</div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Traza algebraica colapsable -->
+            <details class="panel details-panel col-12">
+              <summary>
+                <span>Traza algebraica de verificación ECDSA (w = s⁻¹ mod n, u₁·G + u₂·Q)</span>
+                <svg class="details-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </summary>
+              <div class="details-body">
+                <div id="verify-math-log" class="math-steps">
+                  <div class="step-line">Ejecuta la verificación para inspeccionar los pasos modulares.</div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- ==================== VISTA 3: LLAVES Y WEB ==================== -->
+        <section class="view-container hidden" id="view-llaves">
+          <div class="title-row">
+            <div>
+              <h1>Llaves ECDSA y publicación Web</h1>
+              <p class="title-sub">
+                Descarga llaves públicas desde páginas Web personales, cambia la curva NIST o inspecciona las coordenadas afines.
+              </p>
+            </div>
+            <div class="title-actions">
+              <button type="button" id="btn-restore-gabriel" class="btn">
+                Restaurar llave de Jaime Gabriel
+              </button>
+              <button type="button" id="btn-generate-keys" class="btn primary">
+                Generar nuevo par
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <!-- Fila 1: Descarga desde Página Web -->
+            <div class="settings-row">
+              <div class="settings-info">
+                <h2>Descarga desde Página Web</h2>
+                <p>
+                  Obtén la llave pública directamente desde la URL del portafolio Web o descarga los archivos <code>.pub</code> y <code>.pem</code> para publicarlos.
+                </p>
+              </div>
+              <div class="panel">
+                <div class="field">
+                  <label for="web-key-url">URL de llave pública publicada</label>
+                  <div class="inline-bar">
+                    <input
+                      type="text"
+                      id="web-key-url"
+                      class="input"
+                      value="https://jaime-gabriel-hernandez-garcia.github.io/GabrielHernandezWeb/assets/keys/jaime_gabriel_public_key.pub"
+                      spellcheck="false"
+                    >
+                    <button type="button" id="btn-fetch-web-key" class="btn primary">
+                      Cargar desde Web
+                    </button>
+                  </div>
+                </div>
+
+                <div class="btn-row">
+                  <a
+                    href="./keys/jaime_gabriel_public_key.pub"
+                    download="jaime_gabriel_public_key.pub"
+                    class="btn subtle"
+                    id="btn-download-pub-file"
+                  >
+                    Descargar .pub (ECDSA)
+                  </a>
+                  <a
+                    href="./keys/jaime_gabriel_public_key.pem"
+                    download="jaime_gabriel_public_key.pem"
+                    class="btn subtle"
+                    id="btn-download-pem-file"
+                  >
+                    Descargar .pem
+                  </a>
+                </div>
+
+                <div id="web-fetch-status" class="notice-line">
+                  Llave ECDSA P-256 de Jaime Gabriel Hernández García vinculada con GitHub Pages.
+                </div>
+              </div>
+            </div>
+
+            <!-- Fila 2: Selección de Curva -->
+            <div class="settings-row">
+              <div class="settings-info">
+                <h2>Curva estándar NIST</h2>
+                <p>
+                  Parámetros de dominio definidos en FIPS 186-5. Al cambiar de curva se genera un par efímero nuevo en el navegador.
+                </p>
+              </div>
+              <div class="panel">
+                <div class="field">
+                  <label for="curve-select">Curva elíptica activa</label>
+                  <select id="curve-select" class="input">
+                    <option value="P-256" selected>NIST P-256 (secp256r1 · SHA-256)</option>
+                    <option value="P-384">NIST P-384 (secp384r1 · SHA-384)</option>
+                    <option value="P-521">NIST P-521 (secp521r1 · SHA-512)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fila 3: Llave Pública -->
+            <div class="settings-row">
+              <div class="settings-info">
+                <h2>Llave pública (Q = d · G)</h2>
+                <p>
+                  Punto público sobre la curva empleado para verificar firmas. Soporta formatos OpenSSH <code>ecdsa-sha2-nistp256</code>, PEM SPKI y JWK.
+                </p>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="field-label">Representación PEM / OpenSSH</span>
+                  <div class="btn-row">
+                    <label class="btn subtle" style="cursor:pointer;">
+                      <span>Importar .pub / .pem</span>
+                      <input type="file" id="input-pub-file" accept=".pub,.pem,.txt,.json" class="hidden">
+                    </label>
+                    <button type="button" id="btn-copy-pub" class="btn subtle">Copiar pública</button>
+                  </div>
+                </div>
+                <textarea id="pub-key-pem" class="input-area code-area" rows="4" spellcheck="false"></textarea>
+                <div id="pub-key-coords" class="code-well">
+                  <span class="code-well-label">Coordenadas afines Q = (Qx, Qy)</span>
+                  <code>Cargando...</code>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fila 4: Llave Privada -->
+            <div class="settings-row">
+              <div class="settings-info">
+                <h2>Llave privada (escalar d)</h2>
+                <p>
+                  Entero secreto <code>d &isin; [1, n-1]</code> usado exclusivamente en local para firmar documentos. Nunca se comparte.
+                </p>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="field-label">Formato PKCS#8 PEM</span>
+                  <div class="btn-row">
+                    <label class="btn subtle" style="cursor:pointer;">
+                      <span>Importar .pem</span>
+                      <input type="file" id="input-priv-file" accept=".pem,.key,.txt,.json" class="hidden">
+                    </label>
+                    <button type="button" id="btn-dl-priv" class="btn subtle">Guardar privada (.pem)</button>
+                  </div>
+                </div>
+                <textarea id="priv-key-pem" class="input-area code-area" rows="4" spellcheck="false"></textarea>
+                <div id="priv-key-coords" class="code-well">
+                  <span class="code-well-label">Escalar privado d</span>
+                  <code>Cargando...</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <script src="app.js"></script>
 </body>
 </html>
-
