@@ -156,7 +156,7 @@ function normalizeSignatureToP1363(sigBuf, coordBytes) {
 
 // --- Navegación entre vistas ---
 function switchView(viewName) {
-  const validViews = ['firmar', 'verificar', 'llaves'];
+  const validViews = ['firmar', 'verificar', 'llaves', 'diagrama'];
   const target = validViews.includes(viewName) ? viewName : 'firmar';
   state.view = target;
 
@@ -812,7 +812,7 @@ function attachDropzone(zoneEl, onFiles) {
 window.addEventListener('DOMContentLoaded', async () => {
   // Ruta inicial desde hash si existe
   const initialHash = (window.location.hash || '').replace('#', '');
-  if (['firmar', 'verificar', 'llaves'].includes(initialHash)) {
+  if (['firmar', 'verificar', 'llaves', 'diagrama'].includes(initialHash)) {
     switchView(initialHash);
   }
 
